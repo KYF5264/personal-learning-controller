@@ -1,0 +1,5 @@
+learning_artifacts/
+__pycache__/
+*.py[cod]
+.env
+.env.*

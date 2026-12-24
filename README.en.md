@@ -15,6 +15,14 @@ For the example above, the assistant might ask, “If a product appears on sever
 - **Pick up where you left off.** Progress and unanswered questions are saved. Return to the same project and conversation and say “Continue my lesson.” Start a new conversation for a different goal.
 - **Keep notes for review.** Each completed topic comes with a one-page quick reference and detailed notes. You also explain the method in your own words as if teaching someone else. This is the Feynman technique.
 
+## Review across conversations
+
+> Add this conversation to a review profile called My Coding. Give me one new task on a point where I needed help.
+
+Review is optional. Only conversations you add in the same workspace contribute. **There is no preset review interval.** Choose a point yourself or work on a weak point. Dates are calculated only when you supply intervals. Practice leaves your original course progress unchanged.
+
+[Review guide and reproducible teaching checks](复习与评测.md#english)
+
 ## The eight stages
 
 Set a goal → Take an optional assessment → Plan your learning path → Practice individual units → Check the topic → Create a quick reference → Teach it back → Review your results
@@ -37,7 +45,7 @@ With Node.js and npm installed, run this command to copy the current skill into 
 npx --yes skills@1.12.2 add KYF5264/personal-learning-controller -a codex -y --copy
 ```
 
-For a fixed version, extract the skill archive from [v1.2.0](https://github.com/KYF5264/personal-learning-controller/releases/tag/v1.2.0) into `.agents/skills/`. Check that `personal-learning-controller/SKILL.md` is directly inside it. You can also clone the repository with Git.
+For a fixed version, extract the skill archive from [v1.3.0](https://github.com/KYF5264/personal-learning-controller/releases/tag/v1.3.0) into `.agents/skills/`. Check that `personal-learning-controller/SKILL.md` is directly inside it. You can also clone the repository with Git.
 
 ```sh
 git clone https://github.com/KYF5264/personal-learning-controller.git .agents/skills/personal-learning-controller

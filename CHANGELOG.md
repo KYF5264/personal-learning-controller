@@ -1,5 +1,17 @@
 # 更新记录 · Changelog
 
+## [v1.3.0](https://github.com/KYF5264/personal-learning-controller/releases/tag/v1.3.0)
+
+- 新增[跨对话复习档案](复习与评测.md#中文)，按原单元证据筛选知识点，支持自选和薄弱点练习、恢复待答和查看历史。
+- 复习默认关闭，没有预设间隔。仅按学习者给出的天数计算日期，用完即停。
+- 新增[教学规则评测](scripts/教学评测.py)，用模拟案例复查掌握判定。原有八阶段及进度格式不变。
+
+### English
+
+- Added [opt-in review profiles](复习与评测.md#english) with source evidence checks, manual selection, targeted practice, pending questions and history.
+- No preset intervals. Dates use only the learner's chosen day counts and stop when the sequence ends.
+- Added [reproducible teaching checks](scripts/教学评测.py) with synthetic cases. Existing stages and course storage formats are unchanged.
+
 ## [v1.2.0](https://github.com/KYF5264/personal-learning-controller/releases/tag/v1.2.0)
 
 - 新增[纯 Python 单次入口与接入指南](跨平台接入.md#中文)，保留 Node.js 快速入口及原命令行。

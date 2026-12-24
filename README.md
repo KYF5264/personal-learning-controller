@@ -15,6 +15,14 @@
 - **随时停下，接着学。** 助手会保存进度和上次没答完的问题。在原项目和原对话发送「继续上次的学习」即可。换目标时请新开对话。
 - **留下能复习的笔记。** 每个学完的主题都有一页速查表和详细笔记。你还会用自己的话把做法讲给别人听，这一步叫费曼复述。
 
+## 跨对话复习
+
+> 开启「我的编程」复习档案，加入当前对话。选一个我之前需要提示的知识点，换个场景让我练一次。
+
+复习默认关闭，只汇总同一工作区中你指定加入的对话。**没有预设复习间隔。** 你可以自己选题，也可以先练薄弱点。只有你明确给出间隔才计算日期。复习表现单独记录，原课程进度保持不变。
+
+[复习用法与教学规则评测](复习与评测.md#中文)
+
 ## 八个学习阶段
 
 确认目标 → 起点小测（可跳过） → 制定学习路线 → 分单元练习 → 主题检验 → 整理速查表 → 费曼复述 → 总结学习成果
@@ -29,7 +37,7 @@
 
 ## 安装
 
-选择一种方式即可。首次安装请在学习项目根目录操作。如果已有同名目录，请先备份本地改动，避免覆盖。升级到 1.2.0 时请更新整个技能目录并重启会话进程，保留原工作区的学习记录。
+选择一种方式即可。首次安装请在学习项目根目录操作。如果已有同名目录，请先备份本地改动，避免覆盖。升级到 1.3.0 时请更新整个技能目录并重启会话进程，保留原工作区的学习记录。
 
 已安装 Node.js 和 npm 时，可以用下面的命令把当前版本复制到 `.agents/skills/personal-learning-controller`。`skills@` 后面的数字指定安装工具版本。
 
@@ -37,7 +45,7 @@
 npx --yes skills@1.12.2 add KYF5264/personal-learning-controller -a codex -y --copy
 ```
 
-要安装固定版本，请从 [v1.2.0 发布页](https://github.com/KYF5264/personal-learning-controller/releases/tag/v1.2.0) 下载技能压缩包，解压到 `.agents/skills/`。确认该目录下有 `personal-learning-controller/SKILL.md`。也可以用 Git 克隆仓库。
+要安装固定版本，请从 [v1.3.0 发布页](https://github.com/KYF5264/personal-learning-controller/releases/tag/v1.3.0) 下载技能压缩包，解压到 `.agents/skills/`。确认该目录下有 `personal-learning-controller/SKILL.md`。也可以用 Git 克隆仓库。
 
 ```sh
 git clone https://github.com/KYF5264/personal-learning-controller.git .agents/skills/personal-learning-controller

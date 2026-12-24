@@ -31,3 +31,7 @@ git clone https://github.com/KYF5264/personal-learning-controller.git .agents/sk
 ```
 
 有关各阶段的操作与验收条件，请查看[技能入口](SKILL.md)和[状态与交接说明](references/状态与交接.md)。
+
+## 开源许可
+
+本项目采用 [MIT 许可证](LICENSE)。分发本软件或其重要部分时，请保留版权和许可声明。

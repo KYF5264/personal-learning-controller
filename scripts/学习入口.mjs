@@ -48,19 +48,34 @@ export function 创建会话(工作区, 对话标识, Python="python") {
     worker = undefined
     materials = undefined
   }
-  function start() {
+  function start(command, line) {
     const script = fileURLToPath(new URL("./学习会话.py", import.meta.url))
-    const proc = spawn(Python, ["-B","-S","-X","utf8",script,对话标识],
+    const proc = spawn(command, ["-B","-S","-X","utf8",script,对话标识],
       {cwd:工作区,windowsHide:true,stdio:["pipe","pipe","ignore"]})
     worker = proc
-    const fail = () => {
+    const fail = error => {
       if (proc !== worker) return
       worker = undefined
       materials = undefined
-      pending?.reject(Error("学习进程中断，先重新读取状态核对版本，禁止直接重发写请求"))
+      pending?.reject(error?.code === "ENOENT"
+        ? Error(`无法启动 ${command}，请检查解释器和工作区路径`, {cause:error})
+        : Error("学习进程中断，先重新读取状态核对版本，禁止直接重发写请求"))
       pending = undefined
     }
-    proc.on("error", fail)
+    // 只有 spawn 成功后才发送首条请求，避免启动失败时丢失或重复写入。
+    let started = false
+    proc.once("spawn", () => {
+      started = true
+      proc.stdin.write(line)
+    })
+    proc.once("error", error => {
+      if (proc !== worker) return
+      if (!started && command === "python" && error.code === "ENOENT") {
+        start("python3", line)
+        return
+      }
+      fail(error)
+    })
     proc.stdin.on("error", fail)
     proc.on("close", fail)
     createInterface({input:proc.stdout}).on("line", line => {
@@ -81,10 +96,11 @@ export function 创建会话(工作区, 对话标识, Python="python") {
     if (pending) throw Error("请等待上一条操作完成")
     const line = JSON.stringify({已读阶段:stage,...选项,操作,数据,已显示资料:materials?.shown ?? false})+"\n"
     clearTimeout(timer)
-    if (!worker) start()
+    const existing = worker
+    if (!existing) start(Python, line)
     return new Promise((resolve,reject) => {
       pending = {resolve,reject}
-      worker.stdin.write(line)
+      if (existing) existing.stdin.write(line)
     })
   }
   // 只复用当前管道上一次收到的题目凭证。进度仍由 Python 在写锁内从磁盘读取。

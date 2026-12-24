@@ -21,3 +21,11 @@ jobs:
         with:
           node-version: "24"
       - run: python -B -X utf8 -m unittest discover -s 测试 -p "test_*.py" -v
+      - name: 仅有 python3 的 Linux 环境 / Linux with python3 only
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          bin="$(mktemp -d)"
+          ln -s "$(command -v python3)" "$bin/python3"
+          node_bin="$(command -v node)"
+          PATH="$bin" "$node_bin" 测试/仅有python3.mjs

@@ -21,9 +21,23 @@ Set a goal → Take an optional assessment → Plan your learning path → Pract
 
 For each new topic, you return to unit practice. After the last topic, the assistant reviews your work against your original goal.
 
+## Explore a lesson
+
+[Follow a scripted conversation](示例/教学对话.md) from a mistaken subtotal to an independent check. The sample uses fictional data. Run the Python in the notes to verify the results.
+
+[Learning plan](示例/01_个人学习阶梯.md) · [Quick reference](示例/02_主题速查表_分组汇总.md) · [Final review](示例/03_学习路线收尾.md) · [Runnable notes](示例/04_完整学习笔记.md)
+
 ## Installation
 
-Run this command from the root of your learning project. Use an empty destination to avoid mixing versions.
+Choose one method. For a fresh install, open your learning project's root folder. If you already have a copy, back up local changes before replacing it. Version 1.1.0 requires no progress migration.
+
+With Node.js and npm installed, run this command to copy the current skill into `.agents/skills/personal-learning-controller`. The version after `skills@` pins the installer.
+
+```sh
+npx --yes skills@1.12.2 add KYF5264/personal-learning-controller -a codex -y --copy
+```
+
+For a fixed version, extract the skill archive from [v1.1.0](https://github.com/KYF5264/personal-learning-controller/releases/tag/v1.1.0) into `.agents/skills/`. Check that `personal-learning-controller/SKILL.md` is directly inside it. You can also clone the repository with Git.
 
 ```sh
 git clone https://github.com/KYF5264/personal-learning-controller.git .agents/skills/personal-learning-controller
@@ -42,6 +56,8 @@ The assistant saves progress, answers, and study materials in `learning_artifact
 ```
 
 For the stage requirements, see the [skill instructions](SKILL.md) and [progress and handoff guide](references/状态与交接.md).
+
+[Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Automated tests](https://github.com/KYF5264/personal-learning-controller/actions)
 
 ## License
 

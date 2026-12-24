@@ -21,9 +21,23 @@
 
 每学完一个主题，就从下一个主题的单元练习继续。所有主题结束后，助手会对照最初的目标总结成果。
 
+## 看一次完整示例
+
+[阅读八阶段模拟对话](示例/教学对话.md)，看看学员怎样从「只算最后一笔」学到独立检查分组。数据均为虚构，可以运行笔记里的 Python 代码核对结果。
+
+[学习阶梯](示例/01_个人学习阶梯.md) · [主题速查表](示例/02_主题速查表_分组汇总.md) · [路线收尾](示例/03_学习路线收尾.md) · [完整笔记与代码](示例/04_完整学习笔记.md)
+
 ## 安装
 
-在准备学习的项目根目录运行以下命令。请先确认目标目录为空，以免和已安装的版本混在一起。
+选择一种方式即可。首次安装请在学习项目根目录操作。如果已有同名目录，请先备份本地改动，避免覆盖。升级到 1.1.0 无需迁移学习记录。
+
+已安装 Node.js 和 npm 时，可以用下面的命令把当前版本复制到 `.agents/skills/personal-learning-controller`。`skills@` 后面的数字指定安装工具版本。
+
+```sh
+npx --yes skills@1.12.2 add KYF5264/personal-learning-controller -a codex -y --copy
+```
+
+要安装固定版本，请从 [v1.1.0 发布页](https://github.com/KYF5264/personal-learning-controller/releases/tag/v1.1.0) 下载技能压缩包，解压到 `.agents/skills/`。确认该目录下有 `personal-learning-controller/SKILL.md`。也可以用 Git 克隆仓库。
 
 ```sh
 git clone https://github.com/KYF5264/personal-learning-controller.git .agents/skills/personal-learning-controller
@@ -42,6 +56,8 @@ git clone https://github.com/KYF5264/personal-learning-controller.git .agents/sk
 ```
 
 有关各阶段的操作与验收条件，请查看[技能入口](SKILL.md)和[状态与交接说明](references/状态与交接.md)。
+
+[更新记录](CHANGELOG.md) · [参与贡献](CONTRIBUTING.md) · [自动测试](https://github.com/KYF5264/personal-learning-controller/actions)
 
 ## 开源许可
 

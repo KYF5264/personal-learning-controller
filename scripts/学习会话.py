@@ -64,6 +64,14 @@ def execute(request, root, thread):
     return result
 
 
+MATERIALS = (
+    ("", "已确认知识地图"), ("", "已确认目标"), ("", "当前单元详情"),
+    ("主题检验输入", "单元学习记录"), ("主题检验输入", "主题"),
+    ("速查表输入", "单元学习记录"), ("速查表输入", "主题"),
+    ("复述输入", "单元学习记录"), ("复述输入", "主题"),
+)
+
+
 def pipe_response(request, root, thread, previous):
     # 仅参与新协议的管道使用。先按原流程读写、验收，再比较实际返回内容。
     shown = request.get("已显示资料")
@@ -84,13 +92,16 @@ def pipe_response(request, root, thread, previous):
     reuse = (shown and previous and previous[:2] == (scope, base_version)
              and request.get("已读阶段") == result["阶段"])
     snapshot = {}
-    for parent in ("", "主题检验输入", "速查表输入", "复述输入"):
+    # 只对已展示的教学材料做差量传输。待答、展示凭证与验收结果每次完整返回。
+    for parent, key in MATERIALS:
         fields = result.get(parent) if parent else result
-        key = "单元学习记录" if parent else "已确认知识地图"
         if not fields or key not in fields:
             continue
         path = f"{parent}.{key}" if parent else key
-        snapshot[path] = json.dumps(fields[key], ensure_ascii=False, separators=(",", ":"))
+        encoded = json.dumps(fields[key], ensure_ascii=False, separators=(",", ":"))
+        if key not in ("已确认知识地图", "单元学习记录") and len(encoded) < 128:
+            continue
+        snapshot[path] = encoded
         if reuse and previous[2].get(path) == snapshot[path]:
             del fields[key]
     if snapshot:

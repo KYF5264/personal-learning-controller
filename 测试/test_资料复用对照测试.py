@@ -36,6 +36,8 @@ const repeated = await read()
 assert.deepEqual(repeated,base)
 assert.deepEqual(plain(repeated),base)
 assert.equal(repeated[field].单元学习记录.U.成果,"成果原文")
+assert.ok(!show(repeated).includes("长目标示例") && !show(repeated).includes("长主题示例"))
+assert.ok(repeated.已确认目标.用途.includes("长目标示例") && repeated[field].主题.名称.includes("长主题示例"))
 assert.ok(!show(repeated).includes("地图原文") && !show(repeated).includes("成果原文"),"重复资料未精简")
 assert.ok(show(repeated).includes("已读阶段") && show(repeated).includes("待答"))
 const reset = await read("读取",null,{已读阶段:0})
@@ -87,9 +89,9 @@ class Compare(unittest.TestCase):
     def seed(self, stage=5):
         s = gate.new_state(self.thread)
         s.update(阶段=stage, 当前主题="甲", 单元进度={"U": {"成果": "成果原文"}})
-        topic = dict(编号="甲", 起点缺口=[], 须掌握=["知识"], 单元=[dict(编号="U", 知识点=["知识"], 完成标准=["解释"])])
+        topic = dict(编号="甲", 名称="长主题示例"*32, 起点缺口=[], 须掌握=["知识"], 单元=[dict(编号="U", 知识点=["知识"], 完成标准=["解释"])])
         s["阶段记录"] = {
-            '["1"]': dict(交接=dict(目标={"学习对象":"模拟","目标类型":"理解型"},
+            '["1"]': dict(交接=dict(目标={"学习对象":"模拟","用途":"长目标示例"*32,"目标类型":"理解型"},
                                    知识地图={"知识":{"范围":"本次","说明":"地图原文"}})),
             '["2"]': dict(交接={"起点选择":{"方式":"零基础"}}),
             '["3"]': dict(交接=dict(学习阶梯={"层级":[{"主题":[topic]}]})),

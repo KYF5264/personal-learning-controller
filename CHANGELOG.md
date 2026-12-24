@@ -1,5 +1,19 @@
 # 更新记录 · Changelog
 
+## [v1.2.0](https://github.com/KYF5264/personal-learning-controller/releases/tag/v1.2.0)
+
+- 新增[纯 Python 单次入口与接入指南](跨平台接入.md#中文)，保留 Node.js 快速入口及原命令行。
+- 将 Codex 日志读取与其他宿主的可见消息导出集中到独立模块，保留原有确认和展示核验。
+- 按教学职责拆分阶段门禁，保留旧函数入口和两种进度格式。升级请完整替换技能目录，不能只更新主脚本，否则会缺少新模块。
+- 集中重复教学指引，压缩示例排版。快速入口复用已展示且未变化的长目标、单元详情和主题资料。
+
+### English
+
+- Added a [Python-only entry and host guide](跨平台接入.md#english). Existing Node.js and command-line interfaces remain available.
+- Isolated Codex logs and host-provided visible transcripts from teaching logic. Approval and display checks still apply.
+- Split stage checks by responsibility while retaining the previous API and both progress formats. Replace the full skill directory when upgrading so all new modules are present.
+- Consolidated repeated guidance and shortened example formatting. The fast entry reuses unchanged long goals, unit details and topic data after display.
+
 ## [v1.1.0](https://github.com/KYF5264/personal-learning-controller/releases/tag/v1.1.0)
 
 - 增加项目级一行安装命令和独立技能压缩包。已有安装可继续使用，学习记录无需迁移。

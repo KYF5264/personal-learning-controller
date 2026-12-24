@@ -29,7 +29,7 @@ For each new topic, you return to unit practice. After the last topic, the assis
 
 ## Installation
 
-Choose one method. For a fresh install, open your learning project's root folder. If you already have a copy, back up local changes before replacing it. Version 1.1.0 requires no progress migration.
+Choose one method. For a fresh install, open your learning project's root folder. If you already have a copy, back up local changes before replacing it. Update the entire skill directory and restart the session process. Keep your existing progress in the project root.
 
 With Node.js and npm installed, run this command to copy the current skill into `.agents/skills/personal-learning-controller`. The version after `skills@` pins the installer.
 
@@ -37,13 +37,21 @@ With Node.js and npm installed, run this command to copy the current skill into 
 npx --yes skills@1.12.2 add KYF5264/personal-learning-controller -a codex -y --copy
 ```
 
-For a fixed version, extract the skill archive from [v1.1.0](https://github.com/KYF5264/personal-learning-controller/releases/tag/v1.1.0) into `.agents/skills/`. Check that `personal-learning-controller/SKILL.md` is directly inside it. You can also clone the repository with Git.
+For a fixed version, extract the skill archive from [v1.2.0](https://github.com/KYF5264/personal-learning-controller/releases/tag/v1.2.0) into `.agents/skills/`. Check that `personal-learning-controller/SKILL.md` is directly inside it. You can also clone the repository with Git.
 
 ```sh
 git clone https://github.com/KYF5264/personal-learning-controller.git .agents/skills/personal-learning-controller
 ```
 
-Make sure both `python` and `node` are available. The entry point was tested on Windows with Python 3.12.10 and Node.js 24.14.0. The full workflow requires a stable Codex conversation ID and permission to read the local conversation log. Without it, the assistant cannot verify your approval of the goal and learning path or confirm that the full quick reference and final report were shown.
+### Run with Python alone
+
+Use the ZIP or Git method if you have no Node.js installation. Run the following from the project root with Python 3.12. It reads progress for a demonstration thread. For real lessons, use your host's stable conversation ID.
+
+```sh
+python -B -X utf8 .agents/skills/personal-learning-controller/scripts/学习入口.py --thread demo:lesson-01
+```
+
+The persistent fast entry and the npm installer require Node.js. Codex can use local conversation logs. Other hosts must supply trusted visible messages for approval and display checks. See [Python and host integration](跨平台接入.md#english) for details.
 
 Open the project in Codex, start a conversation, and send the example above or substitute your own goal. The teaching references are written in Simplified Chinese.
 

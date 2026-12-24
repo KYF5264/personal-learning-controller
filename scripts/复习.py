@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import unicodedata
 from uuid import uuid4
 
 import 状态与阶段门禁 as gate
@@ -118,6 +119,36 @@ def ask(book, cards, data, today):
                    **{k:data[k] for k in ("题面","条件变化","出处")}}
 
 
+NO_ANSWER = re.compile(
+    r"^(?:我|我们)?(?:完全|真的|还|也|暂时)?(?:不知道|不清楚|不懂|不会(?:做|答|解|弄|操作|用|了|[,.。!?\s]|$)|没学过|不明白|没想好|不确定|答不出|想不出|忘了|猜的|跳过(?:这题|此题|本题|$))"
+    r"|^(?:i\s+)?(?:don['’]?t know|do not know|have no idea|can['’]?t answer|not sure|no idea|idk|skip)\b", re.I)
+
+
+def check_quotes(data):
+    """检查引文结构。含义、正确性和独立性仍由助手结合原题复核。"""
+    answer = data["原答"]
+    quotes = []
+    for field in ("讲清片段", "迁移片段"):
+        quote = data.get(field)
+        require(quality.text(quote) and quote in answer, "缺少原答中的" + field)
+        quotes.append(quote.strip())
+    for text in [answer, *quotes]:
+        normalized = unicodedata.normalize("NFKC", text).strip(" \t\r\n“”「」\"'。!,.")
+        require(not NO_ANSWER.match(normalized), "作答或引文表示未能作答，须先补问核实")
+    why, change = quotes
+
+    def words(value):
+        return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", value).casefold())
+
+    explanation, application = words(why), words(change)
+    require(explanation and application and explanation != application,
+            "须有不同的解释与迁移证据")
+    require(explanation not in {"好","嗯","好的","可以","知道了","明白了","ok","okay","yes","sure"},
+            "确认收到不能替代解释")
+    require(answer.find(why) + len(why) <= answer.rfind(change)
+            or answer.find(change) + len(change) <= answer.rfind(why), "讲清与迁移引文不能重叠")
+
+
 def grade(book, cards, data, today):
     task = book["待答"]
     require(task and data.get("题号") == task["题号"], "题号不匹配，请重新读取")
@@ -127,9 +158,7 @@ def grade(book, cards, data, today):
     mark = data.get("表现")
     require(mark in gate.PERFORMANCE, "表现无效")
     if mark == "独立完成":
-        for field in ("讲清片段", "迁移片段"):
-            require(quality.text(data.get(field)) and data[field] in data["原答"], "缺少原答中的" + field)
-        require(data["讲清片段"].strip() != data["迁移片段"].strip(), "分别核对解释和迁移")
+        check_quotes(data)
         if card["必须实操"]:
             quality.fields(data, ("实操结果", "成果依据"), "实操复习")
     streak = card["连续独立"] + 1 if mark == "独立完成" else 0

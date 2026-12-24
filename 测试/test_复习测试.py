@@ -128,6 +128,33 @@ class Review(unittest.TestCase):
         task = self.ask("自选","绿色怎么分？")
         self.assertIsNone(self.call("cancel",{"题号":task["题号"]})["待答"])
 
+    def test_reject_empty_or_overlapping_evidence(self):
+        self.save()
+        self.call("enable", thread="a")
+        task = self.ask()
+        for answer, why, change in [
+            ("我不知道", "我不", "知道"),
+            ("我不清楚。", "我不", "清楚"),
+            ("I don’t know.", "I don’t", "know"),
+            ("不知道怎么分组", "不知道", "怎么分组"),
+            ("按颜色分组", "按颜色", "颜色分组"),
+            ("按颜色，按颜色。", "按颜色", "按颜色。"),
+            ("好，好的。", "好", "好的"),
+            ("按颜色分类，我不会做", "按颜色分类", "我不会做"),
+        ]:
+            with self.subTest(answer=answer), self.assertRaises(ValueError):
+                self.call("grade", dict(题号=task["题号"], 表现="独立完成", 原答=answer,
+                          讲清片段=why, 迁移片段=change, 核对依据="颜色", 反馈="核对颜色"))
+        current = self.call("status")
+        self.assertEqual(current["待答"], task)
+        self.assertEqual(current["薄弱数"], 1)
+        self.assertEqual(current["记录"][0]["复习次数"], 0)
+        self.assertEqual(self.answer(task)["薄弱数"], 0)
+
+    def test_quote_order_and_negation(self):
+        review.check_quotes(dict(原答="结果为0，不会覆盖原数据。", 讲清片段="不会覆盖原数据", 迁移片段="0"))
+        review.check_quotes(dict(原答="Keep both rows. The total is 8.", 讲清片段="Keep both rows", 迁移片段="8"))
+
     def test_invalidated_evidence(self):
         self.save()
         self.call("enable",thread="a")

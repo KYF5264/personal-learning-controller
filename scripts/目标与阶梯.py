@@ -228,12 +228,15 @@ def standalone_confirmation(text, stage):
         "按这个来", "照这个来", "开始吧", "可以开始", "可以开始了",
         "ok", "okay", "yes", "yep", "sure", "lgtm", "looks good", "i confirm", "confirmed", "i agree", "go ahead",
     }
+    if re.fullmatch(r"(?:我)?(?:确认|同意|认可)(?:这份|这个|该|当前的?|完整的?)?(?:学习)?计划"
+                    r"|i (?:agree (?:with|to)|approve|confirm) (?:this|the) (?:learning )?plan", lowered):
+        return True
     if lowered in exact:
         return True
     affirmative = r"(?:好(?:的)?|可以(?:的)?|没(?:有)?问题|行|ok(?:ay)?|yes|yep|sure)"
     if re.fullmatch(
         rf"(?:我)?(?:确认|同意|认可|{affirmative})[,。\s]*"
-        r"(?:可以|请|就|那就|直接|现在)?(?:按这个|照这个)?(?:开始|继续|进行|来|执行)(?:学习)?(?:吧|了)?",
+        r"(?:可以|请|就|那就|直接|现在)?(?:按这个|照这个)?(?:开始|继续|进行|来|执行)(?:学习|讲解|讲)?(?:吧|了)?",
         lowered,
     ):
         return True
@@ -249,24 +252,42 @@ def standalone_confirmation(text, stage):
                                 + r"(?:学习|开始(?:学习)?|继续(?:学习)?|执行|来)吧?", text, re.IGNORECASE))
 
 
-def explicit_confirmation(text, stage):
-    if not text_value(text):
-        return False
-    text = unicodedata.normalize("NFKC", text).strip().rstrip("。.!！")
-    if GOAL_CONFIRMATION_CONFLICT.search(text) or withdrawn(text):
-        return False
-    if standalone_confirmation(text, stage):
-        return True
+REFUSAL = re.compile(
+    r"不同意|不接受|不认可|不赞成|反对|拒绝|\b(?:disagree|reject|decline|do not agree|don['’]t agree)\b", re.I)
+HESITATION = re.compile(
+    r"再(?:想|看|考虑|研究|等等|决定)|先(?:想|看|考虑|不|等)|考虑一下|需要考虑|还要考虑|先缓缓|等我|犹豫|没决定|不想(?:学|开始|继续)|还(?:得|要)再|有疑问|再说|说不准|不确定"
+    r"|\b(?:maybe|not yet|not now|later|unsure|not sure|think about|more time|hold off|need to think|not ready)\b", re.I)
+# 只接受可辨认的补充用途或明确行动。未知后缀不能因句首肯定而放行。
+PURPOSE = re.compile(
+    r"(?:这(?:正是|正好|就是)|(?:我的|主要)?(?:用途|目的)是|我(?:想|要)(?:用|把|学|练习)|因为|为了|"
+    r"(?:流程|方案|计划)不用变|我同意(?:刚)?展示的(?:全部|六项)|.+这是我想掌握的)"
+    r"|(?:this is for|my goal is|i want to learn|because)\s+", re.I)
 
-    # Allow a standalone confirmation followed by a declarative explanation.
-    sentence = re.split(r"[。!;\n]|\.(?=\s|[^\x00-\x7f])", text, maxsplit=1)
-    if len(sentence) == 2 and standalone_confirmation(sentence[0].strip(), stage):
-        explanation = sentence[1]
-    else:
-        lead, separator, explanation = text.partition(",")
-        if not separator or not standalone_confirmation(lead.strip(), stage):
-            return False
-    return bool(explanation.strip() and not GOAL_CONDITIONAL_CLAUSE.search(explanation))
+
+def confirmation_decision(text, stage):
+    if not text_value(text):
+        return "需要澄清"
+    text = unicodedata.normalize("NFKC", text).strip().rstrip("。.!！")
+    if text.casefold() in {"不", "不要", "no", "nope"} or REFUSAL.search(text) or withdrawn(text):
+        return "明确拒绝"
+    if GOAL_CONFIRMATION_CONFLICT.search(text) or HESITATION.search(text):
+        return "需要澄清"
+    if standalone_confirmation(text, stage):
+        return "明确同意"
+    parts = re.split(r"[。!;\n]|\.(?=\s|[^\x00-\x7f])", text, maxsplit=1)
+    if len(parts) != 2 or not standalone_confirmation(parts[0].strip(), stage):
+        parts = text.split(",", 1)
+    if len(parts) == 2 and standalone_confirmation(parts[0].strip(), stage):
+        tail = parts[1].strip()
+        if (standalone_confirmation(tail, stage)
+                or re.fullmatch(r"我确认这个范围|就按这份学|that works|let['’]s follow it", tail, re.I)
+                or (PURPOSE.match(tail) and not GOAL_CONDITIONAL_CLAUSE.search(tail))):
+            return "明确同意"
+    return "需要澄清"
+
+
+def explicit_confirmation(text, stage):
+    return confirmation_decision(text, stage) == "明确同意"
 
 
 def register_confirmation(state, root, checkpoint, work, response_id):
@@ -274,7 +295,8 @@ def register_confirmation(state, root, checkpoint, work, response_id):
 
     response = answer(state, response_id, stage=state["阶段"])
     reply = response.get("原文")
-    require(explicit_confirmation(reply, state["阶段"]), "原始答复未明确确认当前完整内容")
+    decision = confirmation_decision(reply, state["阶段"])
+    require(decision == "明确同意", f"原始答复未明确确认当前完整内容（{decision}）")
     prepared = checkpoint.get("确认展示", {})
     digest = preview_digest(state, root, work)
     require(prepared.get("摘要") == digest and response["记录版本"] > prepared["登记版本"],

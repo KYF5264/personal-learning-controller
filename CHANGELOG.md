@@ -1,5 +1,17 @@
 # 更新记录 · Changelog
 
+## v1.3.1
+
+- 目标、阶梯和范围确认遇到犹豫或反对时停留在当前阶段，支持「我同意这份计划」等明确答复。
+- 复习时检查明显未作答的表述、重复或重叠的证据片段。未通过检查时保留待答和薄弱记录。
+- Node.js 入口找不到 `python` 时尝试 `python3`。已启动的进程异常退出时不会重发写请求。新增只有 `python3` 的 Linux 检查。
+
+### English
+
+- Goal, plan and scope checks now hold on ambiguous or negative replies and accept explicit plan approval.
+- Independent review checks reject obvious non-answers and duplicate or overlapping excerpts. Failed checks preserve pending work and weak points.
+- The Node.js entry tries `python3` when `python` is missing. A crash after launch never replays a write. Added a Linux check with only `python3` available.
+
 ## [v1.3.0](https://github.com/KYF5264/personal-learning-controller/releases/tag/v1.3.0)
 
 - 新增[跨对话复习档案](复习与评测.md#中文)，按原单元证据筛选知识点，支持自选和薄弱点练习、恢复待答和查看历史。

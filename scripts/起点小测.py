@@ -85,13 +85,18 @@ def check_ability(state, key, item):
         require(gaps or verdict == "答对", f"检测结果尚不能支持完全掌握：{key}")
         evidence = item.get("掌握证据")
         require(isinstance(evidence, dict), f"缺少掌握证据：{key}")
+        used = set()
         for kind in ("讲清", "变化"):
             ids = baseline_response_ids(evidence.get(kind), f"{key} {kind}掌握证据")
+            require(used.isdisjoint(ids), f"讲清和变化须引用不同的作答：{key}")
+            used.update(ids)
             if not gaps:
                 checked = baseline_response_ids(follow_up.get(kind), f"{key} {kind}作答编号")
                 require(set(ids) == set(checked), f"须以讲清和变化任务的核对结果为掌握证据：{key}")
             for response_id in ids:
-                answer(state, response_id, marks=follow_up_marks if gaps else ("独立完成",))
+                record = answer(state, response_id, stage=2, kinds=(kind, "首题") if initial["判断"] == "答对" else (kind,),
+                                marks=follow_up_marks if gaps else ("独立完成",))
+                require(record.get("考点") == key, f"作答能力不符：{response_id}")
 
 
 def baseline_abilities(work):

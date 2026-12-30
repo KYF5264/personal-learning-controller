@@ -194,9 +194,8 @@ def conversation_token(explicit_id):
         require(text_value(legacy_id), "缺少稳定的学习对话标识，请传入 --对话标识")
         explicit_id = legacy_id
     require(text_value(explicit_id), "--对话标识须为非空文本")
-    try:
+    if re.fullmatch(r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", explicit_id):
         value = UUID(explicit_id)
         # 文本标识历史上使用 UUIDv5，显式传入的 v5 单独分区，保留其他宿主 UUID 路径。
         return ("uuid-" if value.version == 5 else "") + str(value)
-    except ValueError:
-        return str(uuid5(NAMESPACE_URL, f"personal-learning-controller:{explicit_id}"))
+    return str(uuid5(NAMESPACE_URL, f"personal-learning-controller:{explicit_id}"))

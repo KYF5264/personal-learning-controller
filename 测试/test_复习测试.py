@@ -140,6 +140,7 @@ class Review(unittest.TestCase):
             ("按颜色分组", "按颜色", "颜色分组"),
             ("按颜色，按颜色。", "按颜色", "按颜色。"),
             ("好，好的。", "好", "好的"),
+            ("按颜色分类，好的", "按颜色分类", "好的"),
             ("按颜色分类，我不会做", "按颜色分类", "我不会做"),
         ]:
             with self.subTest(answer=answer), self.assertRaises(ValueError):
@@ -178,6 +179,154 @@ class Review(unittest.TestCase):
             else:
                 s["范围草案"] = {"修改":True}
             self.assertFalse(list(review.candidates(s,self.root)))
+
+    def test_same_day_rotation(self):
+        for thread in "abc":
+            self.save(thread)
+            self.call("enable" if thread == "a" else "join", thread=thread)
+        order = []
+        for n in range(6):
+            point = self.call("weak")["下一项"]
+            self.assertEqual(point, self.call("weak")["下一项"])
+            order.append(point["编号"])
+            task = self.call("ask", dict(模式="薄弱",编号=point["编号"],题面=f"模拟变化{n}？",
+                                        条件变化="颜色",出处="模拟题"))["待答"]
+            result = self.answer(task,"仍有困难")
+            self.assertEqual(result["本次"]["建议补讲"], n >= 3)
+            self.assertEqual(result["到期数"], 0)
+        self.assertEqual(len(set(order[:3])), 3)
+        self.assertEqual(order[:3], order[3:])
+        task = self.call("ask",dict(模式="自选",编号=order[-1],题面="自主选择？",条件变化="颜色",出处="模拟题"))["待答"]
+        self.assertFalse(self.answer(task)["本次"]["建议补讲"])
+
+    def test_legacy_order_and_due(self):
+        self.save()
+        self.call("enable",thread="a")
+        self.save("b")
+        self.call("join",thread="b")
+        profile = review.profile_path(self.root,"测试")
+        import json
+        old = json.loads(profile.read_text("utf8"))
+        first, second = old["卡片"].values()
+        for card, day in [(first,"2026-02-26"),(second,"2026-02-23")]:
+            card["历史"] = [dict(日期=day,表现="仍有困难",题面="旧题",反馈="旧反馈")]
+            card["表现"] = "仍有困难"
+        gate.save_state(profile,old)
+        self.assertEqual(self.call("weak")["下一项"]["编号"],second["编号"])
+        self.call("schedule", {"间隔":[2]})
+        self.assertIsNone(self.call("due")["下一项"])
+        self.today += timedelta(days=2)
+        self.assertIn(self.call("due")["下一项"]["编号"],old["卡片"])
+
+    def test_conflict_while_pending_and_recovery(self):
+        self.save()
+        original = self.path.read_bytes()
+        conflict = self.path.with_suffix(".sqlite3")
+        self.call("enable",thread="a")
+        task = self.ask()
+        self.save("b",db=True)
+        self.call("join",thread="b")
+        conflict.write_bytes(b"simulated conflict")
+        status = self.call("weak")
+        self.assertEqual(status["知识点数"],1)
+        self.assertEqual(status["暂存待答数"],1)
+        self.assertIn("冲突", status["异常来源"][0]["原因"])
+        self.assertIsNone(status["待答"])
+        with self.assertRaises(ValueError):
+            self.answer(task)
+        other = self.ask()
+        self.assertNotEqual(task["编号"],other["编号"])
+        self.assertEqual(conflict.read_bytes(),b"simulated conflict")
+        conflict.unlink()
+        self.assertEqual(self.call("status")["待答"],other)
+        self.assertEqual(self.answer(other)["待答"],task)
+        self.assertEqual(self.answer(task)["薄弱数"],0)
+        self.assertEqual(conflict.with_suffix(".json").read_bytes(),original)
+
+    def test_bad_or_missing_source(self):
+        self.save()
+        path = self.path
+        original = path.read_bytes()
+        self.call("enable",thread="a")
+        self.answer(self.ask(),"仍有困难")
+        self.save("b")
+        self.call("join",thread="b")
+        for bad in (None,b"{bad",b"{}"):
+            if bad is None:
+                path.unlink()
+            else:
+                path.write_bytes(bad)
+            result = self.call("status")
+            self.assertEqual(len(result["异常来源"]),1)
+            self.assertEqual(len(result["记录"]),1)
+            self.assertEqual(result["记录"][0]["复习次数"],0)
+        path.write_bytes(original)
+        result = self.call("status")
+        self.assertEqual(result["异常来源"],[])
+        self.assertEqual(sum(row["复习次数"] for row in result["记录"]),1)
+
+    def test_all_offline_is_not_mastery(self):
+        self.save(db=True)
+        self.call("enable",thread="a")
+        db = self.path.with_suffix(".sqlite3")
+        db.write_bytes(b"not a database")
+        result = self.call("weak")
+        self.assertEqual(result["可用对话数"],0)
+        self.assertIsNone(result["下一项"])
+        self.assertTrue(result["异常来源"])
+        self.assertEqual(db.read_bytes(),b"not a database")
+
+    def test_partial_source_and_permissions(self):
+        self.save()
+        self.call("enable",thread="a")
+        self.save("b")
+        self.call("join",thread="b")
+        original = review.candidates
+
+        def broken(state, root):
+            yield from original(state, root)
+            if state["对话标识"] == gate.conversation_token("a"):
+                raise KeyError("模拟缺少后续知识点")
+
+        with patch.object(review,"candidates",broken):
+            result = self.call("status")
+            self.assertEqual(result["知识点数"],1)
+            self.assertEqual(result["异常来源"][0]["序号"],1)
+        with patch.object(gate,"read_state",side_effect=PermissionError("private path")):
+            result = self.call("status")
+            self.assertEqual(result["可用对话数"],0)
+            self.assertNotIn("private path",str(result))
+        self.assertEqual(self.call("status")["知识点数"],2)
+
+    def test_held_question_requires_current_evidence(self):
+        self.save()
+        self.call("enable",thread="a")
+        task = self.ask()
+        self.path.unlink()
+        self.assertEqual(self.call("status")["暂存待答数"],1)
+        self.assertEqual(self.call("disable"),{"已开启":False})
+        self.state["单元进度"]["U"]["已放弃"] = True
+        gate.save_state(self.path,self.state)
+        res = self.call("resume")
+        self.assertEqual(res["待答"],task)
+        self.assertFalse(res["待答有效"])
+        with self.assertRaises(ValueError):
+            self.answer(task)
+        self.assertIsNone(self.call("cancel",{"题号":task["题号"]})["待答"])
+
+    def test_profile_error_is_not_a_source_error(self):
+        self.save()
+        self.call("enable",thread="a")
+        profile = review.profile_path(self.root,"测试")
+        before = profile.read_bytes()
+        with patch.object(gate,"save_state",side_effect=OSError("write failure")):
+            with self.assertRaises(OSError):
+                self.call("status")
+        self.assertEqual(profile.read_bytes(),before)
+        profile.write_bytes(b"not JSON")
+        with self.assertRaises(ValueError):
+            self.call("status")
+        self.assertEqual(profile.read_bytes(),b"not JSON")
 
     def test_quality_benchmark(self):
         result = benchmark.evaluate()

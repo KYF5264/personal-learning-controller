@@ -68,22 +68,59 @@ def validate_days(days):
     return days
 
 
+def source_points(root, thread):
+    require(isinstance(thread, str) and re.fullmatch(
+        r"(uuid-)?[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}", thread), "来源标识异常")
+    path = gate.state_path(root, thread)
+    with gate.state_lock(path):
+        database = path.with_suffix(".sqlite3")
+        if path.exists() and database.exists():
+            return [], "进度格式冲突 / Conflicting progress files"
+        if not (path.is_file() or database.is_file()):
+            return [], "找不到进度 / Missing progress"
+        state = gate.read_state(path, thread)
+        # 全部读完再合入，避免部分读取失败时留下半份课程。
+        return list(candidates(state, root)), None
+
+
 def refresh(root, book, today):
-    cards = {}
+    cards, errors = {}, {}
     for thread in book["来源"]:
-        require(re.fullmatch(r"(uuid-)?[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}", thread), "来源标识异常")
-        path = gate.state_path(root, thread)
-        with gate.state_lock(path):
-            state = gate.read_state(path, thread)
-            for key, info, weak in candidates(state, root):
-                card = book["卡片"].get(key)
-                if card is None:
-                    card = {"编号": key, **info, "来源对话": thread, "连续独立": 0,
-                            "表现": "提示后完成" if weak else "单元已达标", "历史": [],
-                            "到期日": next_date(book["间隔"], today, 0)}
-                cards[key] = card
+        # 仅隔离单个来源的读取失败。档案自身损坏或保存失败仍向调用者报错。
+        try:
+            points, reason = source_points(root, thread)
+        except OSError:
+            reason = "无法访问进度 / Progress inaccessible"
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError, RecursionError):
+            reason = "进度数据无法核对 / Invalid progress data"
+        if reason:
+            errors[thread] = reason
+            continue
+        for key, info, weak in points:
+            card = book["卡片"].get(key)
+            if card is None:
+                card = {"编号": key, **info, "来源对话": thread, "连续独立": 0,
+                        "表现": "提示后完成" if weak else "单元已达标", "历史": [],
+                        "到期日": next_date(book["间隔"], today, 0)}
+            cards[key] = card
     book["卡片"].update(cards)
-    return cards
+    return cards, errors
+
+
+def reconcile_pending(book, errors):
+    # 离线的题目保留原题号，不抢占当前正在作答的其他题目。
+    def offline(task):
+        return book["卡片"][task["编号"]]["来源对话"] in errors
+
+    held = book.setdefault("暂存待答", [])
+    if book["待答"] and offline(book["待答"]):
+        held.append(book["待答"])
+        book["待答"] = None
+    if not book["待答"]:
+        for index, task in enumerate(held):
+            if not offline(task):
+                book["待答"] = held.pop(index)
+                break
 
 
 def rank(card):
@@ -91,14 +128,23 @@ def rank(card):
             card["到期日"] or "", card["编号"])
 
 
+def rotation(card):
+    # 旧历史只有日期，同日新作答再按档案内的递增序号区分。
+    latest = card["历史"][-1] if card["历史"] else {}
+    return (latest.get("日期", ""), latest.get("顺序", 0), rank(card))
+
+
 def queue(cards, today, weak=False):
-    return sorted((c for c in cards.values() if
-                   (rank(c)[0] < 2 if weak else c["到期日"] and c["到期日"] <= today.isoformat())), key=rank)
+    if weak:
+        return sorted((c for c in cards.values() if rank(c)[0] < 2), key=rotation)
+    return sorted((c for c in cards.values() if c["到期日"] and c["到期日"] <= today.isoformat()), key=rank)
 
 
 def summary(card):
     view = {k:v for k,v in card.items() if k not in ("历史", "来源对话")}
     view["复习次数"] = len(card["历史"])
+    view["建议补讲"] = (len(card["历史"]) >= 2 and
+                       all(row["表现"] == "仍有困难" for row in card["历史"][-2:]))
     if card["历史"]:
         view["上次反馈"] = card["历史"][-1]["反馈"]
     return view
@@ -143,8 +189,8 @@ def check_quotes(data):
     explanation, application = words(why), words(change)
     require(explanation and application and explanation != application,
             "须有不同的解释与迁移证据")
-    require(explanation not in {"好","嗯","好的","可以","知道了","明白了","ok","okay","yes","sure"},
-            "确认收到不能替代解释")
+    acknowledgements = {"好","嗯","好的","可以","知道了","明白了","ok","okay","yes","sure"}
+    require(acknowledgements.isdisjoint((explanation, application)), "确认收到不能替代解释或迁移证据")
     require(answer.find(why) + len(why) <= answer.rfind(change)
             or answer.find(change) + len(change) <= answer.rfind(why), "讲清与迁移引文不能重叠")
 
@@ -162,7 +208,8 @@ def grade(book, cards, data, today):
         if card["必须实操"]:
             quality.fields(data, ("实操结果", "成果依据"), "实操复习")
     streak = card["连续独立"] + 1 if mark == "独立完成" else 0
-    card["历史"].append({**task, "日期": today.isoformat(), "表现": mark,
+    book["作答顺序"] = book.get("作答顺序", 0) + 1
+    card["历史"].append({**task, "顺序":book["作答顺序"], "日期": today.isoformat(), "表现": mark,
                          "原答摘要": gate.content_digest(data["原答"]), "反馈": data["反馈"],
                          "核对依据": data["核对依据"]})
     index = card.get("间隔位置", 0) + 1 if mark == "独立完成" and book["间隔"] else 0
@@ -211,8 +258,16 @@ def run(root, profile, action, *, thread=None, data=None, today=None):
             for card in book["卡片"].values():
                 card["间隔位置"] = 0
                 card["到期日"] = next_date(book["间隔"], today, 0)
-        cards = refresh(root, book, today)
+        cards, errors = refresh(root, book, today)
+        reconcile_pending(book, errors)
         result = {"已开启":True, "间隔":book["间隔"], "对话数":len(book["来源"]), "知识点数":len(cards)}
+        result["可用对话数"] = len(book["来源"]) - len(errors)
+        result["异常来源"] = [
+            {"序号": index, "原因": errors[token],
+             "学习对象": sorted({card["学习对象"] for card in book["卡片"].values()
+                                if card["来源对话"] == token})}
+            for index, token in enumerate(book["来源"], 1) if token in errors
+        ]
         if action == "出题":
             ask(book, cards, data, today)
         elif action == "提交":
@@ -220,6 +275,9 @@ def run(root, profile, action, *, thread=None, data=None, today=None):
         elif action == "取消":
             require(book["待答"] and data.get("题号") == book["待答"]["题号"], "题号不匹配")
             book["待答"] = None
+        if action in ("提交", "取消"):
+            reconcile_pending(book, errors)
+        result["暂存待答数"] = len(book["暂存待答"])
         pending = book["待答"]
         result.update(待答=pending, 到期数=len(queue(cards, today)), 薄弱数=len(queue(cards, today, True)))
         if pending:

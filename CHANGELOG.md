@@ -1,5 +1,19 @@
 # 更新记录 · Changelog
 
+## v1.3.2
+
+- 薄弱点按未练过、最久未练的顺序轮换。同一知识点连续两次仍有困难时先补讲。自选练习与用户指定的间隔保持不变。
+- 单门课程进度异常时，暂存它的待答题并列出原因。其余课程可以继续复习。恢复后重新核对证据再接题。
+- 小测会核对讲清和变化任务的作答编号及考点。复习时，两段证据都不能只用简单应答。
+- 旧复习档案可继续使用。标准 UUID 路径不变。旧版曾把部分非标准标识解析成同一个 UUID。升级后这些标识会分别建立进度，旧记录保留在原路径。请先备份 learning_artifacts，再核对旧记录的归属。详见[复习指南](复习与评测.md#中文)。
+
+### English
+
+- Weak points rotate from unpracticed to least recently practiced. Two consecutive difficulties prompt an explanation. Manual selection and user-defined intervals remain available.
+- A course with inaccessible progress is reported separately. Its question is held while other courses continue. Evidence is checked again on recovery.
+- Baseline checks require distinct responses for explanation and transfer on the same skill. Review rejects simple acknowledgements in either excerpt.
+- Existing review profiles and standard UUID paths remain valid. Nonstandard IDs previously parsed as UUIDs now use separate progress paths. Back up learning_artifacts and check ownership before reusing records from the old paths. See the [review guide](复习与评测.md#english).
+
 ## v1.3.1
 
 - 目标、阶梯和范围确认遇到犹豫或反对时停留在当前阶段，支持「我同意这份计划」等明确答复。
